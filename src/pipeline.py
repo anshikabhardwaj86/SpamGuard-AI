@@ -24,7 +24,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,6 +69,16 @@ def _tfidf() -> TfidfVectorizer:
     return TfidfVectorizer(lowercase=True, sublinear_tf=True, ngram_range=(1, 2))
 
 
+def _char_tfidf() -> TfidfVectorizer:
+    return TfidfVectorizer(
+        lowercase=True,
+        sublinear_tf=True,
+        analyzer="char_wb",
+        ngram_range=(2, 5),
+        min_df=2,
+    )
+
+
 def candidate_models() -> dict[str, Pipeline]:
     """The models that are trained and compared."""
     return {
@@ -97,8 +107,21 @@ def candidate_models() -> dict[str, Pipeline]:
                 ),
             ]
         ),
+        "Word + Char Logistic Regression": Pipeline(
+            [
+                (
+                    "features",
+                    FeatureUnion([("word", _tfidf()), ("char", _char_tfidf())]),
+                ),
+                (
+                    "clf",
+                    LogisticRegression(
+                        C=10, class_weight="balanced", max_iter=3000
+                    ),
+                ),
+            ]
+        ),
     }
-
 
 def _evaluate(model: Pipeline, X_test, y_test) -> dict:
     pred = model.predict(X_test)
